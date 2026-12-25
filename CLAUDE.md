@@ -11,7 +11,8 @@
 - 画面: `public/index.html`（1枚、`/?id=<イベントID>`）
 - API: `src/index.js`（Cloudflare Workers）
 - DB: Cloudflare D1
-- インフラ: OpenTofu（`main.tf`）
+- インフラ: OpenTofu（`main.tf`）。state は Cloudflare R2 の非公開バケットに置く
+- 反映: GitHub Actions（`.github/workflows/deploy.yml`）
 
 フレームワーク、ビルド、wrangler は使わない。`src/index.js` は1ファイルで完結させる。
 
@@ -50,7 +51,7 @@
 
 次のものはコミットしない。
 
-- APIトークン（環境変数 `CLOUDFLARE_API_TOKEN` で渡す）
+- APIトークン、R2 のアクセスキー（手元では環境変数、GitHub では Environment `production` の Secret で渡す）
 - `*.tfvars`、`*.tfstate*`、`.terraform/`
 - 実際の予定、イベントID、友人の名前
 
@@ -60,7 +61,8 @@ issue を `/factory <issue の URL>`（`.claude/skills/factory/SKILL.md`）に�
 
 - 原則、自動マージする。CI（`test`）が通り、レビューの must が 0 件であること
 - DB の変更だけは自動マージせず、人が確認してマージする
-- 本番への反映（`tofu apply`、D1 での SQL の実行）は人が行う
+- Worker と画面は、`main` へのマージ後に GitHub Actions が本番へ反映する
+- DB の変更の反映（D1 を変える `tofu apply`、D1 での SQL の実行）は人が行う。`plan` に D1 の変更か、削除・作り直しがあると、自動の反映は止まる
 - main への直接 push、force push、リポジトリの設定の変更はしない
 
 ### DB の変更

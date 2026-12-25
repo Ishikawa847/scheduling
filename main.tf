@@ -1,4 +1,21 @@
 terraform {
+  # state は Cloudflare R2 に置く。接続先とキーは環境変数で渡す
+  # （AWS_ENDPOINT_URL_S3、AWS_ACCESS_KEY_ID、AWS_SECRET_ACCESS_KEY）
+  backend "s3" {
+    bucket       = "scheduling-tfstate"
+    key          = "terraform.tfstate"
+    region       = "auto"
+    use_lockfile = true
+
+    # R2 は AWS ではないので、AWS 専用の確認を省く
+    use_path_style              = true
+    skip_credentials_validation = true
+    skip_metadata_api_check     = true
+    skip_region_validation      = true
+    skip_requesting_account_id  = true
+    skip_s3_checksum            = true
+  }
+
   required_providers {
     cloudflare = {
       source  = "cloudflare/cloudflare"
