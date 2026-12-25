@@ -28,7 +28,6 @@
       --accent: #17702a;
       --on-accent: #ffffff;
       --head: #f0eee4;
-      --best: #ffefb0;
       --yes: #17702a;
       --yes-bg: #e2f3e4;
       --maybe: #7d5200;
@@ -47,7 +46,6 @@
         --accent: #84d891;
         --on-accent: #10240f;
         --head: #322e27;
-        --best: #524410;
         --yes: #84d891;
         --yes-bg: #1f3a25;
         --maybe: #f5c650;
@@ -76,6 +74,7 @@
       margin: 8px 0 16px;
       font-size: 1.5rem;
       line-height: 1.4;
+      text-align: center;
       color: var(--accent);
     }
 
@@ -143,16 +142,6 @@
 
     td {
       font-weight: 600;
-    }
-
-    .best th,
-    .best .count {
-      background: var(--best);
-    }
-
-    .count span {
-      display: block;
-      font-size: 0.75rem;
     }
 
     td.yes {
@@ -331,20 +320,6 @@
       return cell;
     }
 
-    function createDateRow(date, choices, count, isBest) {
-      const countCell = createCell('td', count);
-      countCell.className = 'count';
-      if (isBest) {
-        const label = document.createElement('span');
-        label.textContent = '最多';
-        countCell.append(label);
-      }
-
-      const row = createRow([createCell('th', date, 'row'), countCell, ...choices.map(createChoiceCell)]);
-      row.className = isBest ? 'best' : '';
-      return row;
-    }
-
     function createRow(cells) {
       const row = document.createElement('tr');
       row.append(...cells);
@@ -359,15 +334,11 @@
         createCell('th', '○の数', 'col'),
         ...answers.map(({ name }) => createCell('th', name, 'col')),
       ]));
-
-      const counts = dates.map((_, i) => answers.filter(({ choices }) => choices[i] === '○').length);
-      const maxCount = Math.max(...counts);
-      document.getElementById('table-body').replaceChildren(...dates.map((date, i) => createDateRow(
-        date,
-        answers.map(({ choices }) => choices[i]),
-        counts[i],
-        maxCount > 0 && counts[i] === maxCount,
-      )));
+      document.getElementById('table-body').replaceChildren(...dates.map((date, i) => createRow([
+        createCell('th', date, 'row'),
+        createCell('td', answers.filter(({ choices }) => choices[i] === '○').length),
+        ...answers.map(({ choices }) => createChoiceCell(choices[i])),
+      ])));
       document.getElementById('table-wrap').hidden = false;
 
       showMessage(answers.length === 0 ? 'まだ回答はありません。' : '');
