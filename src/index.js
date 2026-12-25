@@ -1,3 +1,4 @@
+// イベント ID はこの文字だけで作る（例: SELECT lower(hex(randomblob(16)))）
 const EVENT_PATH = /^\/api\/events\/([A-Za-z0-9_-]{1,64})$/;
 
 export default {

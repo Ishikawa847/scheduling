@@ -75,6 +75,14 @@ test('回答がなければ空の一覧を返す', async () => {
   assert.deepEqual((await response.json()).answers, []);
 });
 
+test('ID は 64 文字まで受け付ける', async () => {
+  addEvent('a'.repeat(64), 'テスト会', ['1/10']);
+  addEvent('a'.repeat(65), 'テスト会', ['1/10']);
+
+  assert.equal((await request('GET', `/api/events/${'a'.repeat(64)}`)).status, 200);
+  assert.equal((await request('GET', `/api/events/${'a'.repeat(65)}`)).status, 404);
+});
+
 const notFound = [
   ['GET', '/api/events/unknown'],
   ['GET', "/api/events/'%20OR%20'1'='1"],
