@@ -19,6 +19,9 @@ resource "cloudflare_d1_database" "scheduling" {
   account_id = var.account_id
   name       = "scheduling"
 
+  # 省略すると plan に毎回差分が出る（cloudflare/terraform-provider-cloudflare#7522）
+  read_replication = { mode = "disabled" }
+
   lifecycle {
     prevent_destroy = true
   }
