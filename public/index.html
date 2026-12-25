@@ -56,6 +56,49 @@
       min-width: 6em;
       text-align: left;
     }
+
+    form {
+      margin-top: 32px;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+    }
+
+    input[type='text'] {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 20em;
+      padding: 8px;
+      font: inherit;
+    }
+
+    fieldset {
+      display: flex;
+      gap: 8px;
+      margin: 16px 0;
+      padding: 0;
+      border: 0;
+    }
+
+    legend {
+      padding: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .choice {
+      min-width: 3em;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      text-align: center;
+    }
+
+    button {
+      padding: 12px 32px;
+      font: inherit;
+    }
   </style>
 </head>
 <body>
@@ -68,9 +111,24 @@
     </table>
   </div>
 
+  <form id="form" hidden>
+    <h2>回答する</h2>
+    <label for="name">名前（ニックネームでかまいません）</label>
+    <input id="name" name="name" type="text" maxlength="30" autocomplete="nickname" required>
+    <div id="choices"></div>
+    <p>送信した回答は、あとから変更できません。</p>
+    <button id="submit">送信する</button>
+  </form>
+  <p id="form-message" role="status"></p>
+
   <script>
     const titleElement = document.getElementById('title');
     const messageElement = document.getElementById('message');
+    const formElement = document.getElementById('form');
+    const formMessageElement = document.getElementById('form-message');
+    const submitButton = document.getElementById('submit');
+    const eventId = new URLSearchParams(location.search).get('id');
+    const eventUrl = `/api/events/${encodeURIComponent(eventId)}`;
 
     function showMessage(text) {
       messageElement.textContent = text;
@@ -108,15 +166,80 @@
       showMessage(answers.length === 0 ? 'まだ回答はありません。' : '');
     }
 
+    function createChoice(value, index) {
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = `choice-${index}`;
+      input.value = value;
+      input.required = true;
+
+      const label = document.createElement('label');
+      label.className = 'choice';
+      label.append(input, ` ${value}`);
+      return label;
+    }
+
+    function showForm(event) {
+      document.getElementById('choices').replaceChildren(...event.dates.map((date, i) => {
+        const legend = document.createElement('legend');
+        legend.textContent = date;
+
+        const fieldset = document.createElement('fieldset');
+        fieldset.append(legend, ...['○', '△', '×'].map((value) => createChoice(value, i)));
+        return fieldset;
+      }));
+      formElement.addEventListener('submit', (submitEvent) => {
+        submitEvent.preventDefault();
+        submitAnswer(event);
+      });
+      formElement.hidden = false;
+    }
+
+    async function submitAnswer(event) {
+      if (submitButton.disabled) {
+        return;
+      }
+      submitButton.disabled = true;
+      formMessageElement.textContent = '送信中です。';
+
+      try {
+        const formData = new FormData(formElement);
+        const response = await fetch(`${eventUrl}/answers`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: formData.get('name'),
+            choices: event.dates.map((_, i) => formData.get(`choice-${i}`)),
+          }),
+        });
+
+        if (response.status === 201) {
+          event.answers.push(await response.json());
+          showEvent(event);
+          formElement.hidden = true;
+          formMessageElement.textContent = '回答を送信しました。上の表に反映しています。';
+        } else if (response.status === 400 || response.status === 409) {
+          formMessageElement.textContent = (await response.json()).error;
+        } else if (response.status === 404) {
+          formMessageElement.textContent = '予定が見つかりません。受け取った URL をもう一度確認してください。';
+        } else {
+          throw new Error(`HTTP ${response.status}`);
+        }
+      } catch {
+        formMessageElement.textContent = '送信に失敗しました。時間をおいて、もう一度送信してください。';
+      } finally {
+        submitButton.disabled = false;
+      }
+    }
+
     async function load() {
-      const id = new URLSearchParams(location.search).get('id');
-      if (!id) {
+      if (!eventId) {
         showMessage('URL に予定の ID がありません。受け取った URL をもう一度確認してください。');
         return;
       }
 
       try {
-        const response = await fetch(`/api/events/${encodeURIComponent(id)}`);
+        const response = await fetch(eventUrl);
         if (response.status === 404) {
           showMessage('予定が見つかりません。受け取った URL をもう一度確認してください。');
           return;
@@ -124,7 +247,9 @@
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
-        showEvent(await response.json());
+        const event = await response.json();
+        showEvent(event);
+        showForm(event);
       } catch {
         showMessage('読み込みに失敗しました。時間をおいて、もう一度開いてください。');
       }
