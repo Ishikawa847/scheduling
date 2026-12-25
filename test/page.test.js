@@ -10,7 +10,7 @@ function meta(key) {
 }
 
 test('OGP のタグがある', () => {
-  assert.equal(meta('og:title'), '日程調整');
+  assert.equal(meta('og:title'), '鳥せいちゃん（ちょうせいちゃん）');
   assert.equal(meta('og:description'), '候補日に ○ / △ / × で回答してください');
   assert.equal(meta('og:type'), 'website');
   assert.equal(meta('og:site_name'), '日程調整');
