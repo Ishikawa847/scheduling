@@ -20,7 +20,7 @@
   <style>
     :root {
       color-scheme: light dark;
-      --bg: #f5f4ec;
+      --bg: #ffffff;
       --card: #ffffff;
       --text: #2b2118;
       --line: #dcd8cb;
@@ -170,10 +170,19 @@
       background: var(--no-bg);
     }
 
-    input[type='text'] {
+    /* フォームの中身は、カードの中央に置く */
+    form > * {
       display: block;
+      max-width: 24rem;
+      margin-inline: auto;
+    }
+
+    #form-message {
+      text-align: center;
+    }
+
+    input[type='text'] {
       width: 100%;
-      max-width: 24em;
       min-height: 48px;
       margin-top: 4px;
       padding: 8px 12px;
@@ -188,7 +197,6 @@
       display: flex;
       gap: 8px;
       min-width: 0;
-      max-width: 24em;
       margin: 16px 0;
       padding: 0;
       border: 0;
@@ -253,7 +261,6 @@
 
     button {
       width: 100%;
-      max-width: 24em;
       min-height: 48px;
       padding: 8px 32px;
       border: 0;
