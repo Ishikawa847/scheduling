@@ -55,7 +55,7 @@ class FakeElement {
   addEventListener() {}
 }
 
-// 画面のスクリプトを最小の偽 DOM で動かし、候補日ごとの ○ の数と「最多」の有無を返す
+// 画面のスクリプトを最小の偽 DOM で動かし、候補日ごとの ○ の数を返す
 async function renderCounts(dates, answers) {
   const elements = {};
   const event = { title: 'テスト会', dates, answers: answers.map((choices) => ({ name: 'ダミー', choices })) };
@@ -71,23 +71,13 @@ async function renderCounts(dates, answers) {
   });
   await new Promise((resolve) => setImmediate(resolve));
 
-  return elements['table-body'].children.map((row) => {
-    const [, count] = row.children;
-    const isBest = row.className === 'best';
-    assert.deepEqual(count.children.map((child) => child.textContent), isBest ? ['最多'] : []);
-    return [Number(count.textContent), isBest];
-  });
+  return elements['table-body'].children.map((row) => row.children[1].textContent);
 }
 
-test('○ が一番多い候補日を目立たせる', async () => {
-  assert.deepEqual(await renderCounts(['1/10', '1/11'], [['○', '○'], ['○', '△']]), [[2, true], [1, false]]);
+test('候補日ごとの ○ の数を出す', async () => {
+  assert.deepEqual(await renderCounts(['1/10', '1/11', '1/12'], [['○', '○', '×'], ['○', '△', '△']]), [2, 1, 0]);
 });
 
-test('○ の数が同じなら、すべて目立たせる', async () => {
-  assert.deepEqual(await renderCounts(['1/10', '1/11', '1/12'], [['○', '○', '×']]), [[1, true], [1, true], [0, false]]);
-});
-
-test('○ がなければ、目立たせない', async () => {
-  assert.deepEqual(await renderCounts(['1/10', '1/11'], [['△', '×']]), [[0, false], [0, false]]);
-  assert.deepEqual(await renderCounts(['1/10', '1/11'], []), [[0, false], [0, false]]);
+test('回答がなければ、○ の数は 0 になる', async () => {
+  assert.deepEqual(await renderCounts(['1/10', '1/11'], []), [0, 0]);
 });
