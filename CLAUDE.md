@@ -56,4 +56,23 @@
 
 ## 進め方
 
-実装は自分で書く。Claude は調べ方の案内とレビューを担当する。
+issue を `/factory <issue の URL>`（`.claude/skills/factory/SKILL.md`）に渡し、実装・PR・レビュー・自動マージの予約までを Claude が進める。
+
+- 原則、自動マージする。CI（`test`）が通り、レビューの must が 0 件であること
+- DB の変更だけは自動マージせず、人が確認してマージする
+- 本番への反映（`tofu apply`、D1 での SQL の実行）は人が行う
+- main への直接 push、force push、リポジトリの設定の変更はしない
+
+### DB の変更
+
+次のどれかに当たるもの。コードの変更とは別の PR にし、先にマージ・反映する。
+
+- `schema.sql` の追加・変更
+- `main.tf` の D1（`cloudflare_d1_database`）の追加・変更・削除
+- コードの中でテーブルの定義を変える SQL、既存のデータを更新・削除する SQL
+
+既存のテーブルへの `SELECT` と、回答を追加する `INSERT` だけなら、DB の変更とはみなさない。
+
+## コミット
+
+日本語で `<type>: <内容>`。type は `feat` / `fix` / `docs` / `test` / `refactor` / `chore`。
