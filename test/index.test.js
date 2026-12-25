@@ -167,7 +167,7 @@ const badRequests = {
 };
 
 for (const [name, body] of Object.entries(badRequests)) {
-  test(`${name}ときは 400 を返し、保存しない`, async () => {
+  test(`400 を返し、保存しない: ${name}`, async () => {
     addEvent('abc', 'テスト会', ['1/10', '1/11']);
 
     const response = await postAnswer('abc', body);
