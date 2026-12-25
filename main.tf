@@ -28,7 +28,7 @@ terraform {
 provider "cloudflare" {}
 
 variable "account_id" {
-  description = "Cloudflare のアカウント ID（terraform.tfvars に書く）"
+  description = "Cloudflare のアカウント ID（手元では terraform.tfvars、GitHub Actions では環境変数で渡す）"
   type        = string
 }
 

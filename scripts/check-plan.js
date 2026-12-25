@@ -6,9 +6,12 @@ import { readFileSync } from 'node:fs';
 const ALLOWED_ACTIONS = ['no-op', 'read', 'create', 'update'];
 const UNCHANGED_ACTIONS = ['no-op', 'read'];
 
-function isAllowed({ type, change: { actions } }) {
-  const allowed = type.startsWith('cloudflare_d1_') ? UNCHANGED_ACTIONS : ALLOWED_ACTIONS;
-  return actions.every((action) => allowed.includes(action));
+function isAllowed({ type, change: { actions, importing } }) {
+  if (type.startsWith('cloudflare_d1_')) {
+    // 既存の D1 の取り込みは、actions が no-op でも state を変える
+    return !importing && actions.every((action) => UNCHANGED_ACTIONS.includes(action));
+  }
+  return actions.every((action) => ALLOWED_ACTIONS.includes(action));
 }
 
 function readChanges() {

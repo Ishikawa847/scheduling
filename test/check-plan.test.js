@@ -38,6 +38,7 @@ const rejected = {
   'D1 の変更': plan(change(D1, ['update'])),
   'D1 の削除': plan(change(D1, ['delete'])),
   'D1 の作り直し': plan(change(D1, ['delete', 'create'])),
+  'D1 の取り込み': plan({ ...change(D1, ['no-op']), change: { actions: ['no-op'], importing: { id: 'x' } } }),
   'Worker の削除': plan(change(D1, ['no-op']), change(WORKER, ['delete'])),
   'Worker の作り直し（削除が先）': plan(change(WORKER, ['delete', 'create'])),
   'Worker の作り直し（作成が先）': plan(change(WORKER, ['create', 'delete'])),
