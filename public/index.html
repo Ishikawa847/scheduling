@@ -150,8 +150,7 @@
       background: var(--best);
     }
 
-    .best .count::after {
-      content: '最多';
+    .count span {
       display: block;
       font-size: 0.75rem;
     }
@@ -267,7 +266,8 @@
     }
 
     button:disabled {
-      opacity: 0.6;
+      color: var(--text);
+      background: var(--head);
       cursor: default;
     }
   </style>
@@ -327,6 +327,11 @@
     function createDateRow(date, choices, count, isBest) {
       const countCell = createCell('td', count);
       countCell.className = 'count';
+      if (isBest) {
+        const label = document.createElement('span');
+        label.textContent = '最多';
+        countCell.append(label);
+      }
 
       const row = createRow([createCell('th', date, 'row'), countCell, ...choices.map(createChoiceCell)]);
       row.className = isBest ? 'best' : '';
