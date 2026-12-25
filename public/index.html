@@ -18,19 +18,91 @@
   <meta property="og:image:alt" content="アヒルのイラストと「鳥せいちゃん」のロゴ">
   <meta name="twitter:card" content="summary_large_image">
   <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f5f4ec;
+      --card: #ffffff;
+      --text: #2b2118;
+      --line: #dcd8cb;
+      --control: #857f72;
+      --accent: #17702a;
+      --on-accent: #ffffff;
+      --head: #f0eee4;
+      --best: #ffefb0;
+      --yes: #17702a;
+      --yes-bg: #e2f3e4;
+      --maybe: #7d5200;
+      --maybe-bg: #fff1cf;
+      --no: #a8231b;
+      --no-bg: #fbe7e5;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1815;
+        --card: #26231e;
+        --text: #f2eee5;
+        --line: #48433a;
+        --control: #a09889;
+        --accent: #84d891;
+        --on-accent: #10240f;
+        --head: #322e27;
+        --best: #524410;
+        --yes: #84d891;
+        --yes-bg: #1f3a25;
+        --maybe: #f5c650;
+        --maybe-bg: #403213;
+        --no: #ffa59c;
+        --no-bg: #47231f;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       max-width: 800px;
       margin: 0 auto;
       padding: 16px;
       font-family: system-ui, sans-serif;
       line-height: 1.6;
-      color: #222;
-      background: #fff;
+      color: var(--text);
+      background: var(--bg);
+      overflow-wrap: anywhere;
     }
 
     h1 {
-      font-size: 1.4rem;
-      overflow-wrap: anywhere;
+      margin: 8px 0 16px;
+      font-size: 1.5rem;
+      line-height: 1.4;
+      color: var(--accent);
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      font-size: 1.2rem;
+    }
+
+    .card {
+      margin: 0 0 16px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+    }
+
+    #message {
+      margin: 0;
+    }
+
+    #message:not([hidden]) + .table-wrap {
+      margin-top: 16px;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
     }
 
     /* 回答者が多いときは表だけを横にスクロールし、候補日の列は残す */
@@ -39,26 +111,27 @@
     }
 
     table {
+      min-width: 100%;
       border-collapse: separate;
       border-spacing: 0;
-      border-top: 1px solid #ccc;
-      border-left: 1px solid #ccc;
     }
 
     th,
     td {
-      min-width: 3em;
+      min-width: 3.5em;
       max-width: 8em;
       padding: 8px;
-      border-right: 1px solid #ccc;
-      border-bottom: 1px solid #ccc;
+      border-bottom: 1px solid var(--line);
       text-align: center;
-      overflow-wrap: anywhere;
+      background: var(--card);
     }
 
     th {
       font-weight: 600;
-      background: #f5f5f5;
+    }
+
+    thead th {
+      background: var(--head);
     }
 
     th:first-child {
@@ -68,61 +141,150 @@
       text-align: left;
     }
 
-    form {
-      margin-top: 32px;
+    td {
+      font-weight: 600;
     }
 
-    h2 {
-      font-size: 1.2rem;
+    .best th,
+    .best .count {
+      background: var(--best);
+    }
+
+    .count span {
+      display: block;
+      font-size: 0.75rem;
+    }
+
+    td.yes {
+      color: var(--yes);
+      background: var(--yes-bg);
+    }
+
+    td.maybe {
+      color: var(--maybe);
+      background: var(--maybe-bg);
+    }
+
+    td.no {
+      color: var(--no);
+      background: var(--no-bg);
     }
 
     input[type='text'] {
       display: block;
-      box-sizing: border-box;
       width: 100%;
-      max-width: 20em;
-      padding: 8px;
+      max-width: 24em;
+      min-height: 48px;
+      margin-top: 4px;
+      padding: 8px 12px;
+      border: 1px solid var(--control);
+      border-radius: 8px;
       font: inherit;
+      color: inherit;
+      background: var(--card);
     }
 
     fieldset {
       display: flex;
       gap: 8px;
+      min-width: 0;
+      max-width: 24em;
       margin: 16px 0;
       padding: 0;
       border: 0;
     }
 
     legend {
+      margin-bottom: 4px;
       padding: 0;
-      overflow-wrap: anywhere;
+      font-weight: 600;
     }
 
+    /* ラジオボタンは透明にして重ね、見た目は隣の span で作る */
     .choice {
-      min-width: 3em;
-      padding: 8px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      text-align: center;
+      position: relative;
+      flex: 1;
+    }
+
+    .choice input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .choice span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      border: 1px solid var(--control);
+      border-radius: 8px;
+      font-size: 1.25rem;
+    }
+
+    .choice input:checked + span {
+      border: 3px solid;
+      font-weight: 700;
+    }
+
+    .choice input[value='○']:checked + span {
+      color: var(--yes);
+      background: var(--yes-bg);
+    }
+
+    .choice input[value='△']:checked + span {
+      color: var(--maybe);
+      background: var(--maybe-bg);
+    }
+
+    .choice input[value='×']:checked + span {
+      color: var(--no);
+      background: var(--no-bg);
+    }
+
+    .choice input:focus-visible + span {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
     }
 
     button {
-      padding: 12px 32px;
+      width: 100%;
+      max-width: 24em;
+      min-height: 48px;
+      padding: 8px 32px;
+      border: 0;
+      border-radius: 8px;
       font: inherit;
+      font-weight: 700;
+      color: var(--on-accent);
+      background: var(--accent);
+      cursor: pointer;
+    }
+
+    button:disabled {
+      color: var(--text);
+      background: var(--head);
+      cursor: default;
     }
   </style>
 </head>
 <body>
   <h1 id="title">日程調整</h1>
-  <p id="message" role="status">読み込み中です。</p>
-  <div id="table-wrap" class="table-wrap" tabindex="0" role="region" aria-labelledby="title" hidden>
-    <table>
-      <thead id="table-head"></thead>
-      <tbody id="table-body"></tbody>
-    </table>
+  <div class="card">
+    <p id="message" role="status">読み込み中です。</p>
+    <div id="table-wrap" class="table-wrap" tabindex="0" role="region" aria-labelledby="title" hidden>
+      <table>
+        <thead id="table-head"></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
   </div>
 
-  <form id="form" hidden>
+  <form id="form" class="card" hidden>
     <h2>回答する</h2>
     <label for="name">名前（ニックネームでかまいません）</label>
     <input id="name" name="name" type="text" autocomplete="nickname" required>
@@ -140,6 +302,7 @@
     const submitButton = document.getElementById('submit');
     const eventId = new URLSearchParams(location.search).get('id');
     const eventUrl = `/api/events/${encodeURIComponent(eventId)}`;
+    const choiceClasses = { '○': 'yes', '△': 'maybe', '×': 'no' };
 
     function showMessage(text) {
       messageElement.textContent = text;
@@ -155,6 +318,26 @@
       return cell;
     }
 
+    function createChoiceCell(choice) {
+      const cell = createCell('td', choice);
+      cell.className = choiceClasses[choice] ?? '';
+      return cell;
+    }
+
+    function createDateRow(date, choices, count, isBest) {
+      const countCell = createCell('td', count);
+      countCell.className = 'count';
+      if (isBest) {
+        const label = document.createElement('span');
+        label.textContent = '最多';
+        countCell.append(label);
+      }
+
+      const row = createRow([createCell('th', date, 'row'), countCell, ...choices.map(createChoiceCell)]);
+      row.className = isBest ? 'best' : '';
+      return row;
+    }
+
     function createRow(cells) {
       const row = document.createElement('tr');
       row.append(...cells);
@@ -166,12 +349,18 @@
 
       document.getElementById('table-head').replaceChildren(createRow([
         createCell('th', '候補日', 'col'),
+        createCell('th', '○の数', 'col'),
         ...answers.map(({ name }) => createCell('th', name, 'col')),
       ]));
-      document.getElementById('table-body').replaceChildren(...dates.map((date, i) => createRow([
-        createCell('th', date, 'row'),
-        ...answers.map(({ choices }) => createCell('td', choices[i])),
-      ])));
+
+      const counts = dates.map((_, i) => answers.filter(({ choices }) => choices[i] === '○').length);
+      const maxCount = Math.max(...counts);
+      document.getElementById('table-body').replaceChildren(...dates.map((date, i) => createDateRow(
+        date,
+        answers.map(({ choices }) => choices[i]),
+        counts[i],
+        maxCount > 0 && counts[i] === maxCount,
+      )));
       document.getElementById('table-wrap').hidden = false;
 
       showMessage(answers.length === 0 ? 'まだ回答はありません。' : '');
@@ -184,9 +373,12 @@
       input.value = value;
       input.required = true;
 
+      const text = document.createElement('span');
+      text.textContent = value;
+
       const label = document.createElement('label');
       label.className = 'choice';
-      label.append(input, ` ${value}`);
+      label.append(input, text);
       return label;
     }
 
@@ -196,7 +388,7 @@
         legend.textContent = date;
 
         const fieldset = document.createElement('fieldset');
-        fieldset.append(legend, ...['○', '△', '×'].map((value) => createChoice(value, i)));
+        fieldset.append(legend, ...Object.keys(choiceClasses).map((value) => createChoice(value, i)));
         return fieldset;
       }));
       formElement.addEventListener('submit', (submitEvent) => {

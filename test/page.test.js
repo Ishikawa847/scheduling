@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import vm from 'node:vm';
 
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 
@@ -37,4 +38,56 @@ test('OGP の画像は 1200×630 の PNG で、300KB 以下', () => {
   assert.equal(meta('og:image:width'), '1200');
   assert.equal(meta('og:image:height'), '630');
   assert.ok(png.length <= 300 * 1024, `${png.length} bytes`);
+});
+
+class FakeElement {
+  children = [];
+  textContent = '';
+
+  append(...children) {
+    this.children.push(...children);
+  }
+
+  replaceChildren(...children) {
+    this.children = children;
+  }
+
+  addEventListener() {}
+}
+
+// 画面のスクリプトを最小の偽 DOM で動かし、候補日ごとの ○ の数と「最多」の有無を返す
+async function renderCounts(dates, answers) {
+  const elements = {};
+  const event = { title: 'テスト会', dates, answers: answers.map((choices) => ({ name: 'ダミー', choices })) };
+
+  vm.runInNewContext(html.match(/<script>([\s\S]*)<\/script>/)[1], {
+    document: {
+      getElementById: (id) => (elements[id] ??= new FakeElement()),
+      createElement: () => new FakeElement(),
+    },
+    location: { search: '?id=abc' },
+    URLSearchParams,
+    fetch: async () => ({ ok: true, status: 200, json: async () => event }),
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  return elements['table-body'].children.map((row) => {
+    const [, count] = row.children;
+    const isBest = row.className === 'best';
+    assert.deepEqual(count.children.map((child) => child.textContent), isBest ? ['最多'] : []);
+    return [Number(count.textContent), isBest];
+  });
+}
+
+test('○ が一番多い候補日を目立たせる', async () => {
+  assert.deepEqual(await renderCounts(['1/10', '1/11'], [['○', '○'], ['○', '△']]), [[2, true], [1, false]]);
+});
+
+test('○ の数が同じなら、すべて目立たせる', async () => {
+  assert.deepEqual(await renderCounts(['1/10', '1/11', '1/12'], [['○', '○', '×']]), [[1, true], [1, true], [0, false]]);
+});
+
+test('○ がなければ、目立たせない', async () => {
+  assert.deepEqual(await renderCounts(['1/10', '1/11'], [['△', '×']]), [[0, false], [0, false]]);
+  assert.deepEqual(await renderCounts(['1/10', '1/11'], []), [[0, false], [0, false]]);
 });
